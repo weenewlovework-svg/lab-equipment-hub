@@ -8,7 +8,11 @@
 - AI OCR ผ่าน Lovable AI เรียกจากฝั่งเซิร์ฟเวอร์เท่านั้น ใช้เครดิต workspace; หน้า Settings แสดงสถานะการเชื่อมต่อ AI จริง
 - ไม่มี Mock Data; ทุก Calibration Profile เริ่มเป็น NOT CONFIGURED จนกว่า Admin กำหนดเกณฑ์ที่ผ่านผู้เชี่ยวชาญ
 
-## Phase 1 (รอบนี้)
+## Phase 1 (แบ่งเป็น 1A และ 1B ทำทีละขั้น พร้อมสรุปตามข้อ 17 เมื่อจบแต่ละขั้น)
+
+### 1A (รอบนี้): ข้อ 1–6 — Auth, Database/RLS, Layout, Dashboard พื้นฐาน, Equipment Registry + Categories
+### 1B (รอบถัดไป): ข้อ 7–10 — Upload, AI Extraction, Review/Confirm, Calibration Record, Audit Trail
+
 1. Authentication (อีเมล/รหัสผ่าน) + Role Management: ตาราง user_roles แยก, ผู้สมัครคนแรกเป็น Admin, ที่เหลือเป็น Viewer, ห้ามแก้ role ตนเอง
 2. Database Schema ครบตามหัวข้อ 12 (organization_id, UUID, FK, unique รหัสเครื่องมือต่อหน่วยงาน, created_by/updated_by, index, soft delete) + RLS ทุกตาราง
 3. Layout: Sidebar + Top bar, ธีม Navy / Teal / Gold, ภาษาไทย + ศัพท์อังกฤษ, วันที่ไทย (เก็บ ISO)
