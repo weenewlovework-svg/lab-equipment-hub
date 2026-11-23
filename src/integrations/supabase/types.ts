@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           criteria_version: string
+          deleted_at: string | null
           id: string
           is_active: boolean
           lower_limit: number | null
@@ -38,6 +39,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           criteria_version?: string
+          deleted_at?: string | null
           id?: string
           is_active?: boolean
           lower_limit?: number | null
@@ -57,6 +59,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           criteria_version?: string
+          deleted_at?: string | null
           id?: string
           is_active?: boolean
           lower_limit?: number | null
@@ -704,6 +707,8 @@ export type Database = {
           remarks: string | null
           resolution: string | null
           responsible_person: string | null
+          schedule_deleted_at: string | null
+          schedule_due_override: string | null
           serial_number: string | null
           status: Database["public"]["Enums"]["equipment_status"]
           type_id: string | null
@@ -734,6 +739,8 @@ export type Database = {
           remarks?: string | null
           resolution?: string | null
           responsible_person?: string | null
+          schedule_deleted_at?: string | null
+          schedule_due_override?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["equipment_status"]
           type_id?: string | null
@@ -764,6 +771,8 @@ export type Database = {
           remarks?: string | null
           resolution?: string | null
           responsible_person?: string | null
+          schedule_deleted_at?: string | null
+          schedule_due_override?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["equipment_status"]
           type_id?: string | null
@@ -1350,6 +1359,10 @@ export type Database = {
         Args: { _profile_id: string }
         Returns: undefined
       }
+      add_lab_criterion: {
+        Args: { _profile_id: string; _reason: string; _values: Json }
+        Returns: string
+      }
       apply_engine_result: {
         Args: {
           _actor: string
@@ -1368,6 +1381,10 @@ export type Database = {
         Args: { _comment: string; _record_id: string }
         Returns: undefined
       }
+      copy_lab_profile: {
+        Args: { _profile_id: string; _reason: string; _version: string }
+        Returns: string
+      }
       create_calibration_revision: {
         Args: { _reason: string; _record_id: string }
         Returns: string
@@ -1381,6 +1398,28 @@ export type Database = {
         Returns: boolean
       }
       is_org_admin: { Args: { _org: string }; Returns: boolean }
+      manage_lab_data: {
+        Args: {
+          _action: string
+          _entity: string
+          _id: string
+          _patch: Json
+          _reason: string
+        }
+        Returns: string
+      }
+      save_lab_corrections: {
+        Args: {
+          _calibration_date: string
+          _certificate: Json
+          _equipment_id: string
+          _measurements: Json
+          _reason: string
+          _record_id: string
+          _report_date: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "viewer"

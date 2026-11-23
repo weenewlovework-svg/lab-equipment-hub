@@ -1,3 +1,5 @@
+import { AdminActions } from "@/components/app/admin-actions";
+import { managementMode } from "@/lib/admin-management";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -59,7 +61,7 @@ function CalList() {
         <Table>
           <TableHeader><TableRow>
             <TableHead>เครื่องมือ</TableHead><TableHead>เลขที่ Certificate</TableHead><TableHead>วันที่สอบเทียบ</TableHead><TableHead>ผู้ให้บริการ</TableHead>
-            <TableHead>สถานะงาน</TableHead><TableHead>ผลประเมิน</TableHead><TableHead>ครบกำหนดถัดไป</TableHead><TableHead>ยืนยันเมื่อ</TableHead>
+            <TableHead>สถานะงาน</TableHead><TableHead>ผลประเมิน</TableHead><TableHead>ครบกำหนดถัดไป</TableHead><TableHead>ยืนยันเมื่อ</TableHead>{me?.isAdmin && <TableHead>จัดการ</TableHead>}
           </TableRow></TableHeader>
           <TableBody>
             {rows.length === 0 && <TableRow><TableCell colSpan={8} className="py-12 text-center text-muted-foreground">ยังไม่มีบันทึกการสอบเทียบ</TableCell></TableRow>}
@@ -75,6 +77,7 @@ function CalList() {
                   <TableCell><ResultBadge result={r.result} /></TableCell>
                   <TableCell>{formatThaiDate(r.next_due_date)}</TableCell>
                   <TableCell className="text-sm">{formatThaiDate(r.confirmed_at)}</TableCell>
+                   {me?.isAdmin && <TableCell><AdminActions entity="calibration" id={r.id} name={r.certificate_number ?? "รายการสอบเทียบ"} revision={managementMode("calibration", r.workflow_status) === "revision" && r.workflow_status === "confirmed"} archive={!["confirmed", "superseded", "processing"].includes(r.workflow_status)} onEdit={() => { window.location.href = `/calibrations/${r.id}`; }} /></TableCell>}
                 </TableRow>
               );
             })}

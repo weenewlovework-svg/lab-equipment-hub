@@ -1,3 +1,4 @@
+import { AdminActions } from "@/components/app/admin-actions";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -60,7 +61,7 @@ export const Route = createFileRoute("/_authenticated/calibrations/$id")({
 type Extracted = { certificate?: Record<string, { value: string | null; status: string; source_text: string | null }>; measurements?: Array<Record<string, string | null>>; classification?: { suggested_type_code: string | null; confidence: string; reason: string | null }; document_notes?: string | null };
 type Calc = EngineOutput;
 const numKeys = ["nominal_value", "reference_value", "measured_value", "indication_value", "error", "correction", "uncertainty", "coverage_factor"] as const;
-const EDITABLE = ["extraction_completed", "pending_review", "revision_required", "re_analysis", "extraction_failed"];
+const EDITABLE = ["draft", "uploaded", "extraction_completed", "pending_review", "revision_required", "re_analysis", "extraction_failed"];
 
 function Review() {
   const { id } = Route.useParams();
@@ -123,6 +124,7 @@ function Review() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ["calibration_records"] }); qc.invalidateQueries({ queryKey: ["equipment"] }); };
 
   async function save() {
+    if (!comment.trim()) { toast.error("กรุณาระบุเหตุผลการแก้ไข"); return; }
     setBusy(true);
     try {
       await saveFn({ data: {
@@ -194,6 +196,7 @@ function Review() {
         </div>
         {me?.isAdmin && (
           <div className="flex flex-wrap gap-2">
+            <AdminActions entity="calibration" id={id} name={r.certificate_number ?? "รายการสอบเทียบ"} archive={!["confirmed", "superseded", "processing"].includes(r.workflow_status)} />
             {(r.workflow_status === "extraction_failed" || r.workflow_status === "uploaded") && <Button variant="outline" disabled={busy} onClick={reExtract}><Sparkles className="mr-1 h-4 w-4" />สั่ง AI อ่านอีกครั้ง</Button>}
             {canEdit && <Button variant="outline" disabled={busy} onClick={save}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Calculator className="mr-1 h-4 w-4" />}บันทึกการแก้ไขและคำนวณใหม่</Button>}
             {canEdit && !dirty && r.workflow_status !== "extraction_failed" && <Button variant="outline" disabled={busy} onClick={rerun}><Calculator className="mr-1 h-4 w-4" />คำนวณใหม่ (Re-analysis)</Button>}
@@ -206,6 +209,7 @@ function Review() {
           </div>
         )}
       </div>
+      {canEdit && <div className="space-y-1.5"><Label>เหตุผลการแก้ไข *</Label><Textarea aria-label="เหตุผลการแก้ไข" value={comment} onChange={(e) => setComment(e.target.value)} /></div>}
       {dirty && <div className="rounded-md border border-indeterminate/50 bg-indeterminate/15 px-4 py-2 text-sm">มีการแก้ไขที่ยังไม่บันทึก — ต้องบันทึกและคำนวณใหม่ก่อนจึงจะยืนยันผลได้</div>}
       {r.workflow_status === "extraction_failed" && <div className="rounded-md border border-fail/40 bg-fail/10 px-4 py-2 text-sm">AI อ่านเอกสารไม่สำเร็จ{data.interpretation?.error_message ? `: ${data.interpretation.error_message}` : ""} — สามารถสั่งอ่านอีกครั้ง หรือกรอกข้อมูลเองแล้วบันทึก</div>}
 

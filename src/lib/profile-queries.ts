@@ -14,9 +14,10 @@ export const profileDetailQuery = (id: string) => queryOptions({
   queryFn: async () => {
     const [p, c] = await Promise.all([
       supabase.from("calibration_profiles").select("*").eq("id", id).maybeSingle(),
-      supabase.from("acceptance_criteria").select("*").eq("profile_id", id).order("nominal_value"),
+      supabase.from("acceptance_criteria").select("*").eq("profile_id", id).is("deleted_at", null).order("nominal_value"),
     ]);
     if (p.error) throw p.error;
+    if (c.error) throw c.error;
     return { profile: p.data, criteria: c.data ?? [] };
   },
 });

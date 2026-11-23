@@ -39,3 +39,5 @@ use the editor.
 - Certificate files live in the private `certificates` bucket at {org_id}/{record_id}/file and are opened only via short-lived signed URLs. Why: no public file URLs.
 - Engine results are written only by the service-role-only apply_engine_result RPC, called from reanalyze/save server functions after the admin check; active/retired profiles and their criteria are immutable (new version = copy as draft) and activation goes through activate_calibration_profile. Why: criteria snapshots stay trustworthy and results can't be set from the browser.
 - Notifications/due alerts are derived on read from equipment + records (src/lib/alerts.ts) with the warning window in system_settings `calibration_warning_days`. Why: alerts always match current data without a polling job.
+
+- Admin row management uses authenticated server functions and SECURITY INVOKER RPCs with mandatory transaction-local audit reasons; schedule cancellation/overrides live on equipment independently of equipment deletion. Why: RLS and audit stay atomic while registry, schedule and alerts share one source of truth.

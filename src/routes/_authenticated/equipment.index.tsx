@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { AdminActions } from "@/components/app/admin-actions";
+import type { Equipment } from "@/lib/equipment-queries";
 import { Plus, Download, Search } from "lucide-react";
 import * as XLSX from "xlsx";
 import { categoriesQuery, equipmentListQuery } from "@/lib/equipment-queries";
@@ -36,6 +38,7 @@ function EquipmentList() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [status, setStatus] = useState("all");
+  const [editing, setEditing] = useState<Equipment | null>(null);
   const [open, setOpen] = useState(false);
 
   const catName = useMemo(() => new Map(cats.categories.map((c) => [c.id, c.name_th])), [cats]);
@@ -105,7 +108,7 @@ function EquipmentList() {
           <TableHeader>
             <TableRow>
               <TableHead>รหัส</TableHead><TableHead>ชื่อเครื่องมือ</TableHead><TableHead>หมวดหมู่ / ประเภท</TableHead>
-              <TableHead>ยี่ห้อ / รุ่น</TableHead><TableHead>สถานที่</TableHead><TableHead>ครบกำหนดสอบเทียบ</TableHead><TableHead>สถานะ</TableHead>
+              <TableHead>ยี่ห้อ / รุ่น</TableHead><TableHead>สถานที่</TableHead><TableHead>ครบกำหนดสอบเทียบ</TableHead><TableHead>สถานะ</TableHead>{me?.isAdmin && <TableHead>จัดการ</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -123,11 +126,13 @@ function EquipmentList() {
                 <TableCell className="text-sm">{e.location || "—"}</TableCell>
                 <TableCell className="text-sm"><div>{formatThaiDate(e.next_calibration_due)}</div><DueBadge state={dueState(e.next_calibration_due)} /></TableCell>
                 <TableCell><EquipmentStatusBadge status={e.status} /></TableCell>
+                {me?.isAdmin && <TableCell><AdminActions entity="equipment" id={e.id} name={e.equipment_code} onEdit={() => setEditing(e)} /></TableCell>}
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </Card>
+      {editing && <EquipmentFormDialog key={editing.id} equipment={editing} open onOpenChange={(o) => !o && setEditing(null)} />}
       {open && <EquipmentFormDialog open={open} onOpenChange={setOpen} />}
     </div>
   );

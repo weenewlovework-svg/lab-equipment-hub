@@ -3,3 +3,5 @@
 - [x] 1B: Certificate upload (private bucket), AI extraction, review/confirm, calibration record, revisions
 - [x] 2: Calibration profiles, deterministic engine, schedule, notifications
 - [ ] 3: Maintenance, reports PDF/Excel/print, Excel import, multi-org
+
+- [x] Admin management: equipment, calibration, profiles/criteria, schedule; audit reasons and soft deletion

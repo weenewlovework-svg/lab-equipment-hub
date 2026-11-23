@@ -1,21 +1,17 @@
+import { AdminActions } from "@/components/app/admin-actions";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
-import { ArrowLeft, Pencil, Power } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { categoriesQuery, equipmentDetailQuery } from "@/lib/equipment-queries";
 import { useMe } from "@/hooks/use-auth";
 import { dueState, formatThaiDate } from "@/lib/format";
 import { EquipmentFormDialog } from "@/components/app/equipment-form";
 import { DueBadge, EquipmentStatusBadge, ResultBadge } from "@/components/app/status-badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/equipment/$id")({
   head: () => ({
@@ -42,10 +38,8 @@ function Detail() {
   const { data } = useSuspenseQuery(equipmentDetailQuery(id));
   const { data: cats } = useSuspenseQuery(categoriesQuery);
   const { data: me } = useMe();
-  const qc = useQueryClient();
   const [edit, setEdit] = useState(false);
-  const [deact, setDeact] = useState(false);
-  const [reason, setReason] = useState("");
+
   const e = data.equipment;
 
   const userIds = [...new Set(data.audit.map((a) => a.user_id).filter(Boolean))] as string[];
@@ -56,16 +50,7 @@ function Detail() {
   });
   const userName = (uid: string | null) => users?.find((u) => u.id === uid)?.full_name ?? "—";
 
-  const deactivate = useMutation({
-    mutationFn: async () => {
-      if (!e || !me?.organizationId) return;
-      const { error } = await supabase.from("equipment").update({ status: "inactive" }).eq("id", e.id);
-      if (error) throw error;
-      await supabase.from("audit_logs").insert({ organization_id: me.organizationId, user_id: me.id, action: "deactivate", table_name: "equipment", record_id: e.id, reason });
-    },
-    onSuccess: () => { toast.success("ปิดใช้งานเครื่องมือแล้ว"); qc.invalidateQueries({ queryKey: ["equipment"] }); setDeact(false); setReason(""); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+
 
   if (!e) return <div className="py-20 text-center text-muted-foreground">ไม่พบเครื่องมือนี้ <Link to="/equipment" className="text-primary underline">กลับไปทะเบียน</Link></div>;
 
@@ -92,8 +77,8 @@ function Detail() {
         </div>
         {me?.isAdmin && (
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEdit(true)}><Pencil className="mr-1 h-4 w-4" />แก้ไข</Button>
-            {e.status !== "inactive" && <Button variant="outline" onClick={() => setDeact(true)}><Power className="mr-1 h-4 w-4" />ปิดใช้งาน</Button>}
+            <AdminActions entity="equipment" id={e.id} name={e.equipment_code} onEdit={() => setEdit(true)} />
+            
           </div>
         )}
       </div>
@@ -146,19 +131,7 @@ function Detail() {
         </TabsContent>
       </Tabs>
       {edit && <EquipmentFormDialog open={edit} onOpenChange={setEdit} equipment={e} />}
-      <AlertDialog open={deact} onOpenChange={setDeact}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ปิดใช้งานเครื่องมือ {e.equipment_code}?</AlertDialogTitle>
-            <AlertDialogDescription>ข้อมูลและประวัติยังคงอยู่ครบ สามารถเปลี่ยนสถานะกลับได้ภายหลัง</AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="space-y-1.5"><Label>เหตุผล *</Label><Textarea value={reason} onChange={(ev) => setReason(ev.target.value)} /></div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction disabled={!reason.trim() || deactivate.isPending} onClick={(ev) => { ev.preventDefault(); deactivate.mutate(); }}>ยืนยันปิดใช้งาน</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </div>
   );
 }

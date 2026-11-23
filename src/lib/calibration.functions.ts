@@ -54,8 +54,8 @@ export const reanalyzeFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await assertAdmin(ctx);
-    const { data: rec } = await ctx.supabase.from("calibration_records").select("id, organization_id, equipment_id, workflow_status").eq("id", data.recordId).maybeSingle();
-    if (!rec) throw new Error("ไม่พบรายการ");
+    const { data: rec } = await ctx.supabase.from("calibration_records").select("id, organization_id, equipment_id, workflow_status, deleted_at").eq("id", data.recordId).maybeSingle();
+    if (!rec || rec.deleted_at) throw new Error("ไม่พบรายการ");
     if (["confirmed", "superseded", "rejected", "processing"].includes(rec.workflow_status)) throw new Error("สถานะนี้คำนวณใหม่ไม่ได้");
     await recompute(ctx, rec.id, rec.organization_id, rec.equipment_id);
     return { ok: true };
@@ -70,7 +70,7 @@ export const extractCertificateFn = createServerFn({ method: "POST" })
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) return { ok: false as const, message: "ยังไม่ได้เชื่อมต่อ AI (ไม่มี LOVABLE_API_KEY)" };
     const { data: rec } = await ctx.supabase.from("calibration_records").select("*").eq("id", data.recordId).maybeSingle();
-    if (!rec) throw new Error("ไม่พบรายการ");
+    if (!rec || rec.deleted_at) throw new Error("ไม่พบรายการ");
     if (!["uploaded", "extraction_failed", "revision_required", "pending_review"].includes(rec.workflow_status))
       return { ok: false as const, message: "สถานะปัจจุบันไม่สามารถสั่ง AI อ่านซ้ำได้" };
     const { data: att } = await ctx.supabase.from("calibration_attachments").select("*").eq("record_id", rec.id).order("created_at").limit(1).maybeSingle();
@@ -136,27 +136,14 @@ export const saveCorrectionsFn = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     await assertAdmin(ctx);
     const { data: rec } = await ctx.supabase.from("calibration_records").select("*").eq("id", data.recordId).maybeSingle();
-    if (!rec) throw new Error("ไม่พบรายการ");
+    if (!rec || rec.deleted_at) throw new Error("ไม่พบรายการ");
     if (["confirmed", "superseded", "rejected", "processing"].includes(rec.workflow_status)) throw new Error("สถานะนี้แก้ไขข้อมูลไม่ได้");
-    const { data: prevMeas } = await ctx.supabase.from("calibration_measurements").select("*").eq("record_id", rec.id);
-    const c = data.certificate;
-    const upd = await ctx.supabase.from("calibration_records").update({
-      workflow_status: "re_analysis", equipment_id: data.equipmentId, corrected_data: c,
-      certificate_number: c["certificate_number"] ?? null, calibration_provider: c["calibration_provider"] ?? null,
-      calibration_location: c["calibration_location"] ?? null, calibration_date: isoOrNull(data.calibrationDate), report_date: isoOrNull(data.reportDate),
-    }).eq("id", rec.id);
-    if (upd.error) throw new Error(upd.error.message);
-    for (const m of data.measurements) {
-      const { id, ...vals } = m;
-      const prev = (prevMeas ?? []).find((p: any) => p.id === id);
-      const changed = !prev || Object.entries(vals).some(([k, v]) => (prev as any)[k] !== v);
-      if (id && changed) await ctx.supabase.from("calibration_measurements").update({ ...vals, source: "corrected" }).eq("id", id).eq("record_id", rec.id);
-      if (!id) await ctx.supabase.from("calibration_measurements").insert({ ...vals, record_id: rec.id, organization_id: rec.organization_id, source: "manual" });
-    }
-    await ctx.supabase.from("calibration_reviews").insert({
-      organization_id: rec.organization_id, record_id: rec.id, action: "correction", comment: data.comment,
-      data_snapshot: { previous: { certificate: rec.corrected_data, measurements: prevMeas }, new: { certificate: c, measurements: data.measurements } },
+    const saved = await ctx.supabase.rpc("save_lab_corrections", {
+      _record_id: rec.id, _equipment_id: data.equipmentId, _certificate: data.certificate,
+      _calibration_date: isoOrNull(data.calibrationDate), _report_date: isoOrNull(data.reportDate),
+      _measurements: data.measurements, _reason: data.comment,
     });
+    if (saved.error) throw new Error(saved.error.message);
     await recompute(ctx, rec.id, rec.organization_id, data.equipmentId);
     return { ok: true };
   });

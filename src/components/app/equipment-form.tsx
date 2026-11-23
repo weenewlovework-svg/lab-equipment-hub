@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { manageDataFn } from "@/lib/admin-management.functions";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -31,6 +33,8 @@ function toState(e?: Equipment | null): FormState {
 
 export function EquipmentFormDialog({ open, onOpenChange, equipment }: { open: boolean; onOpenChange: (o: boolean) => void; equipment?: Equipment | null }) {
   const qc = useQueryClient();
+  const manage = useServerFn(manageDataFn);
+  const [reason, setReason] = useState("");
   const { data: me } = useMe();
   const { data: cats } = useQuery(categoriesQuery);
   const [f, setF] = useState<FormState>(() => toState(equipment));
@@ -40,11 +44,11 @@ export function EquipmentFormDialog({ open, onOpenChange, equipment }: { open: b
   const save = useMutation({
     mutationFn: async () => {
       if (!me?.organizationId) throw new Error("ไม่พบหน่วยงานของผู้ใช้");
-      const nz = (k: string) => (f[k]?.trim() ? f[k]!.trim() : null);
+      const nz = (k: string) => (f[k]?.trim() ? f[k]?.trim() ?? null : null);
       const payload: EquipmentInsert = {
         organization_id: me.organizationId,
         equipment_code: nz("equipment_code") ?? "",
-        name: f["name"]!.trim(),
+        name: f["name"]?.trim() ?? "",
         category_id: nz("category_id"),
         type_id: nz("type_id"),
         status: (f["status"] || "active") as NonNullable<EquipmentInsert["status"]>,
@@ -53,11 +57,13 @@ export function EquipmentFormDialog({ open, onOpenChange, equipment }: { open: b
       };
       for (const [k] of [...textFields, ...dateFields]) (payload as Record<string, unknown>)[k] = nz(k as string);
       if (!payload.last_calibration_date || !payload.calibration_interval_months) payload.next_calibration_due = nz("next_calibration_due");
-      const q = equipment
-        ? supabase.from("equipment").update(payload).eq("id", equipment.id)
-        : supabase.from("equipment").insert(payload);
-      const { error } = await q;
-      if (error) throw error;
+      if (equipment) {
+        const { organization_id: _org, ...patch } = payload;
+        await manage({ data: { entity: "equipment", id: equipment.id, action: "update", patch, reason } });
+      } else {
+        const { error } = await supabase.from("equipment").insert(payload);
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       toast.success(equipment ? "บันทึกการแก้ไขแล้ว" : "เพิ่มเครื่องมือแล้ว");
@@ -118,6 +124,7 @@ export function EquipmentFormDialog({ open, onOpenChange, equipment }: { open: b
             </Select>
           </div>
           <div className="space-y-1.5 sm:col-span-2"><Label>หมายเหตุ (Remarks)</Label><Textarea value={f["remarks"] ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
+          {equipment && <div className="space-y-1.5 sm:col-span-2"><Label>เหตุผล *</Label><Textarea required aria-label="เหตุผล" value={reason} onChange={(e) => setReason(e.target.value)} /></div>}
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>ยกเลิก</Button>

@@ -1,3 +1,4 @@
+import { AdminActions } from "@/components/app/admin-actions";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -47,7 +48,7 @@ function Profiles() {
   async function create() {
     if (!me?.organizationId) return;
     const { data, error } = await supabase.from("calibration_profiles").insert({
-      organization_id: me.organizationId, type_id: f["type_id"]!, name: f["name"]!.trim(), parameter: f["parameter"] || null,
+      organization_id: me.organizationId, type_id: f["type_id"] ?? null, name: f["name"]?.trim() ?? "", parameter: f["parameter"] || null,
       calculation_formula: f["calculation_formula"] || null, unit: f["unit"] || null, decision_rule_code: f["decision_rule_code"] || null,
       decision_rule: f["decision_rule_code"] ? DECISION_RULES[f["decision_rule_code"] as keyof typeof DECISION_RULES].description : null,
       uncertainty_requirements: f["uncertainty_requirements"] || null, calculation_version: f["calculation_version"] || "1.0",
@@ -69,7 +70,7 @@ function Profiles() {
         {me?.isAdmin && <Button onClick={() => setOpen(true)}><Plus className="mr-1 h-4 w-4" />สร้าง Profile</Button>}
       </div>
       <Card className="overflow-x-auto"><Table>
-        <TableHeader><TableRow><TableHead>ประเภทเครื่องมือ</TableHead><TableHead>ชื่อ Profile</TableHead><TableHead>เวอร์ชัน</TableHead><TableHead>Decision Rule</TableHead><TableHead>เกณฑ์</TableHead><TableHead>มีผล</TableHead><TableHead>สถานะ</TableHead></TableRow></TableHeader>
+        <TableHeader><TableRow><TableHead>ประเภทเครื่องมือ</TableHead><TableHead>ชื่อ Profile</TableHead><TableHead>เวอร์ชัน</TableHead><TableHead>Decision Rule</TableHead><TableHead>เกณฑ์</TableHead><TableHead>มีผล</TableHead><TableHead>สถานะ</TableHead>{me?.isAdmin && <TableHead>จัดการ</TableHead>}</TableRow></TableHeader>
         <TableBody>
           {profiles.length === 0 && <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">ยังไม่มี Calibration Profile — ทุกประเภทเครื่องมือจึงอยู่ในสถานะ NOT CONFIGURED</TableCell></TableRow>}
           {profiles.map((p) => (
@@ -81,6 +82,7 @@ function Profiles() {
               <TableCell className="font-mono">{(p.acceptance_criteria as unknown as { count: number }[])[0]?.count ?? 0}</TableCell>
               <TableCell>{formatThaiDate(p.effective_date)}</TableCell>
               <TableCell><span className={cn("rounded border px-2 py-0.5 text-xs", p.status === "active" ? "border-pass/40 bg-pass/10 text-pass" : "bg-muted text-muted-foreground")}>{profileStatusLabel[p.status]}</span></TableCell>
+              {me?.isAdmin && <TableCell><AdminActions entity="profile" id={p.id} name={p.name} onEdit={() => navigate({ to: "/profiles/$id", params: { id: p.id } })} /></TableCell>}
             </TableRow>
           ))}
         </TableBody>

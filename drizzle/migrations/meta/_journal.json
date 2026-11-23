@@ -29,6 +29,27 @@
       "when": 1795422095961,
       "tag": "0003_activate_profile_fn",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795426428225,
+      "tag": "0004_admin_data_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795426572973,
+      "tag": "0005_profile_edits_transactional",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795426777290,
+      "tag": "0006_calibration_corrections_integrity",
+      "breakpoints": true
     }
   ]
 }
