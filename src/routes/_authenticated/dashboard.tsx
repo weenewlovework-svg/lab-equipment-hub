@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis, Toolti
 import { supabase } from "@/integrations/supabase/client";
 import { categoriesQuery, equipmentListQuery } from "@/lib/equipment-queries";
 import { dueState } from "@/lib/format";
+import { settingsQuery } from "@/lib/alerts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     context.queryClient.ensureQueryData(equipmentListQuery),
     context.queryClient.ensureQueryData(categoriesQuery),
     context.queryClient.ensureQueryData(recordsQuery),
+    context.queryClient.ensureQueryData(settingsQuery),
   ]),
   component: Dashboard,
 });
@@ -45,6 +47,7 @@ function Dashboard() {
   const { data: equipment } = useSuspenseQuery(equipmentListQuery);
   const { data: cats } = useSuspenseQuery(categoriesQuery);
   const { data: records } = useSuspenseQuery(recordsQuery);
+  const { data: settings } = useSuspenseQuery(settingsQuery);
   const [cat, setCat] = useState("all");
   const [dept, setDept] = useState("all");
   const [from, setFrom] = useState("");
@@ -63,12 +66,12 @@ function Dashboard() {
   }
   const latest = [...latestByEq.values()];
   const inUse = eq.filter((e) => e.status === "active");
-  const states = inUse.map((e) => dueState(e.next_calibration_due));
+  const states = inUse.map((e) => dueState(e.next_calibration_due, settings.warnDays));
 
   const stats: [string, string, number, string?][] = [
     ["เครื่องมือทั้งหมด", "Total", eq.length],
     ["ใช้งานอยู่", "Active", inUse.length],
-    ["รอสอบเทียบ", "Awaiting calibration", inUse.filter((e) => !e.last_calibration_date || dueState(e.next_calibration_due) === "overdue").length],
+    ["รอสอบเทียบ", "Awaiting calibration", inUse.filter((e) => !e.last_calibration_date || dueState(e.next_calibration_due, settings.warnDays) === "overdue").length],
     ["สอบเทียบแล้ว", "Calibrated", latestByEq.size],
     ["ผล PASS", "Latest PASS", latest.filter((r) => r.result === "pass").length, "text-pass"],
     ["ผล FAIL", "Latest FAIL", latest.filter((r) => r.result === "fail").length, "text-fail"],

@@ -22,6 +22,7 @@ export type Database = {
           id: string
           is_active: boolean
           lower_limit: number | null
+          match_by: string
           nominal_value: number | null
           organization_id: string
           parameter: string
@@ -40,6 +41,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           lower_limit?: number | null
+          match_by?: string
           nominal_value?: number | null
           organization_id: string
           parameter: string
@@ -58,6 +60,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           lower_limit?: number | null
+          match_by?: string
           nominal_value?: number | null
           organization_id?: string
           parameter?: string
@@ -348,17 +351,20 @@ export type Database = {
       }
       calibration_profiles: {
         Row: {
+          approved_by_name: string | null
           calculation_formula: string | null
           calculation_version: string
           created_at: string
           created_by: string | null
           decision_rule: string | null
+          decision_rule_code: string | null
           deleted_at: string | null
           effective_date: string | null
           id: string
           name: string
           organization_id: string
           parameter: string | null
+          previous_version_id: string | null
           status: Database["public"]["Enums"]["profile_status"]
           type_id: string | null
           uncertainty_requirements: string | null
@@ -367,17 +373,20 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
+          approved_by_name?: string | null
           calculation_formula?: string | null
           calculation_version?: string
           created_at?: string
           created_by?: string | null
           decision_rule?: string | null
+          decision_rule_code?: string | null
           deleted_at?: string | null
           effective_date?: string | null
           id?: string
           name: string
           organization_id: string
           parameter?: string | null
+          previous_version_id?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           type_id?: string | null
           uncertainty_requirements?: string | null
@@ -386,17 +395,20 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          approved_by_name?: string | null
           calculation_formula?: string | null
           calculation_version?: string
           created_at?: string
           created_by?: string | null
           decision_rule?: string | null
+          decision_rule_code?: string | null
           deleted_at?: string | null
           effective_date?: string | null
           id?: string
           name?: string
           organization_id?: string
           parameter?: string | null
+          previous_version_id?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           type_id?: string | null
           uncertainty_requirements?: string | null
@@ -410,6 +422,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calibration_profiles_previous_version_id_fkey"
+            columns: ["previous_version_id"]
+            isOneToOne: false
+            referencedRelation: "calibration_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1327,6 +1346,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_calibration_profile: {
+        Args: { _profile_id: string }
+        Returns: undefined
+      }
+      apply_engine_result: {
+        Args: {
+          _actor: string
+          _calc: Json
+          _criteria: Json
+          _engine_version: string
+          _points: Json
+          _profile_id: string
+          _record_id: string
+          _result: Database["public"]["Enums"]["calibration_result"]
+          _rule: string
+        }
+        Returns: undefined
+      }
       confirm_calibration: {
         Args: { _comment: string; _record_id: string }
         Returns: undefined

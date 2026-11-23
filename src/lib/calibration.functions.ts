@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { runEngine, parseNumber, ENGINE_VERSION } from "@/lib/calibration-engine";
+import { runEngine, parseNumber, ENGINE_VERSION, DECISION_RULES, type DecisionRuleCode, type ProfileInput } from "@/lib/calibration-engine";
 
 type Ctx = { supabase: any; userId: string };
 
@@ -11,29 +11,55 @@ async function assertAdmin(ctx: Ctx) {
 
 const isoOrNull = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
 
-async function recompute(ctx: Ctx, recordId: string, organizationId: string, equipmentId: string | null) {
+async function recompute(ctx: Ctx, recordId: string, _organizationId: string, equipmentId: string | null) {
   const { data: meas } = await ctx.supabase.from("calibration_measurements").select("*").eq("record_id", recordId).order("point_index");
-  let profile: { id: string; status: string; name: string } | null = null;
+  let profile: ProfileInput | null = null;
   if (equipmentId) {
     const { data: eq } = await ctx.supabase.from("equipment").select("type_id").eq("id", equipmentId).maybeSingle();
     if (eq?.type_id) {
-      const { data: p } = await ctx.supabase.from("calibration_profiles").select("id, status, name")
-        .eq("type_id", eq.type_id).eq("status", "active").is("deleted_at", null).order("effective_date", { ascending: false }).limit(1).maybeSingle();
-      profile = p ?? null;
+      const { data: p } = await ctx.supabase.from("calibration_profiles").select("*")
+        .eq("type_id", eq.type_id).eq("status", "active").is("deleted_at", null).maybeSingle();
+      if (p) {
+        const { data: crit } = await ctx.supabase.from("acceptance_criteria").select("*").eq("profile_id", p.id).eq("is_active", true);
+        profile = {
+          id: p.id, name: p.name, status: p.status, decision_rule_code: p.decision_rule_code, calculation_version: p.calculation_version,
+          criteria: (crit ?? []).map((c: any) => ({
+            id: c.id, parameter: c.parameter, nominal_value: c.nominal_value == null ? null : Number(c.nominal_value),
+            lower_limit: Number(c.lower_limit), upper_limit: Number(c.upper_limit), unit: c.unit, criteria_version: c.criteria_version, reference_source: c.reference_source,
+          })),
+        };
+      }
     }
   }
+  const num = (v: unknown) => (v == null ? null : Number(v));
   const out = runEngine((meas ?? []).map((m: any) => ({
-    point_index: m.point_index, reference_value: m.reference_value, measured_value: m.measured_value, indication_value: m.indication_value,
+    point_index: m.point_index, parameter: m.parameter, nominal_value: num(m.nominal_value), reference_value: num(m.reference_value),
+    measured_value: num(m.measured_value), indication_value: num(m.indication_value), error: num(m.error), uncertainty: num(m.uncertainty), unit: m.unit,
   })), profile);
-  for (const p of out.points) {
-    await ctx.supabase.from("calibration_measurements").update({ calculated_error: p.calculated_error }).eq("record_id", recordId).eq("point_index", p.point_index);
-  }
-  await ctx.supabase.from("calibration_records").update({
-    calculated_data: out, engine_version: ENGINE_VERSION, profile_id: profile?.id ?? null, workflow_status: "pending_review",
-  }).eq("id", recordId);
-  await ctx.supabase.from("calibration_reviews").insert({ organization_id: organizationId, record_id: recordId, action: "re_analysis", data_snapshot: out });
+  const ruleText = out.decision_rule_code ? `${DECISION_RULES[out.decision_rule_code as DecisionRuleCode].label}: ${DECISION_RULES[out.decision_rule_code as DecisionRuleCode].description}` : null;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.rpc("apply_engine_result", {
+    _record_id: recordId, _actor: ctx.userId, _result: out.overall_result, _calc: out as any,
+    _criteria: (out.profile_status === "active" ? { profile_id: profile!.id, profile_name: profile!.name, profile_version: profile!.calculation_version, criteria: profile!.criteria } : null) as any,
+    _rule: ruleText as any, _engine_version: ENGINE_VERSION, _profile_id: (profile?.id ?? null) as any,
+    _points: out.points.map((p) => ({ point_index: p.point_index, calculated_error: p.calculated_error, point_result: p.point_result })) as any,
+  });
+  if (error) throw new Error(error.message);
   return out;
 }
+
+export const reanalyzeFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { recordId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    await assertAdmin(ctx);
+    const { data: rec } = await ctx.supabase.from("calibration_records").select("id, organization_id, equipment_id, workflow_status").eq("id", data.recordId).maybeSingle();
+    if (!rec) throw new Error("ไม่พบรายการ");
+    if (["confirmed", "superseded", "rejected", "processing"].includes(rec.workflow_status)) throw new Error("สถานะนี้คำนวณใหม่ไม่ได้");
+    await recompute(ctx, rec.id, rec.organization_id, rec.equipment_id);
+    return { ok: true };
+  });
 
 export const extractCertificateFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

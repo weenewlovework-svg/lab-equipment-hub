@@ -15,12 +15,17 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
 import { Route as AuthenticatedCategoriesRouteImport } from './routes/_authenticated/categories'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedScheduleRouteImport } from './routes/_authenticated/schedule'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
 import { Route as AuthenticatedCalibrationsIndexRouteImport } from './routes/_authenticated/calibrations.index'
 import { Route as AuthenticatedCalibrationsIdRouteImport } from './routes/_authenticated/calibrations.$id'
 import { Route as AuthenticatedCalibrationsNewRouteImport } from './routes/_authenticated/calibrations.new'
 import { Route as AuthenticatedEquipmentIndexRouteImport } from './routes/_authenticated/equipment.index'
 import { Route as AuthenticatedEquipmentIdRouteImport } from './routes/_authenticated/equipment.$id'
+import { Route as AuthenticatedProfilesIndexRouteImport } from './routes/_authenticated/profiles.index'
+import { Route as AuthenticatedProfilesIdRouteImport } from './routes/_authenticated/profiles.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -49,6 +54,22 @@ const AuthenticatedCategoriesRoute = AuthenticatedCategoriesRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedNotificationsRoute =
+  AuthenticatedNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedScheduleRoute = AuthenticatedScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
@@ -86,6 +107,17 @@ const AuthenticatedEquipmentIdRoute =
     path: '/equipment/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProfilesIndexRoute =
+  AuthenticatedProfilesIndexRouteImport.update({
+    id: '/profiles/',
+    path: '/profiles/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProfilesIdRoute = AuthenticatedProfilesIdRouteImport.update({
+  id: '/profiles/$id',
+  path: '/profiles/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -93,12 +125,17 @@ export interface FileRoutesByFullPath {
   '/audit': typeof AuthenticatedAuditRoute
   '/categories': typeof AuthenticatedCategoriesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
+  '/schedule': typeof AuthenticatedScheduleRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/calibrations/$id': typeof AuthenticatedCalibrationsIdRoute
   '/calibrations/new': typeof AuthenticatedCalibrationsNewRoute
   '/equipment/$id': typeof AuthenticatedEquipmentIdRoute
+  '/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/calibrations/': typeof AuthenticatedCalibrationsIndexRoute
   '/equipment/': typeof AuthenticatedEquipmentIndexRoute
+  '/profiles/': typeof AuthenticatedProfilesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -106,12 +143,17 @@ export interface FileRoutesByTo {
   '/audit': typeof AuthenticatedAuditRoute
   '/categories': typeof AuthenticatedCategoriesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
+  '/schedule': typeof AuthenticatedScheduleRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/calibrations/$id': typeof AuthenticatedCalibrationsIdRoute
   '/calibrations/new': typeof AuthenticatedCalibrationsNewRoute
   '/equipment/$id': typeof AuthenticatedEquipmentIdRoute
+  '/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/calibrations': typeof AuthenticatedCalibrationsIndexRoute
   '/equipment': typeof AuthenticatedEquipmentIndexRoute
+  '/profiles': typeof AuthenticatedProfilesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -121,12 +163,17 @@ export interface FileRoutesById {
   '/_authenticated/audit': typeof AuthenticatedAuditRoute
   '/_authenticated/categories': typeof AuthenticatedCategoriesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/schedule': typeof AuthenticatedScheduleRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/calibrations/$id': typeof AuthenticatedCalibrationsIdRoute
   '/_authenticated/calibrations/new': typeof AuthenticatedCalibrationsNewRoute
   '/_authenticated/equipment/$id': typeof AuthenticatedEquipmentIdRoute
+  '/_authenticated/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/_authenticated/calibrations/': typeof AuthenticatedCalibrationsIndexRoute
   '/_authenticated/equipment/': typeof AuthenticatedEquipmentIndexRoute
+  '/_authenticated/profiles/': typeof AuthenticatedProfilesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -136,12 +183,17 @@ export interface FileRouteTypes {
     | '/audit'
     | '/categories'
     | '/dashboard'
+    | '/notifications'
+    | '/schedule'
+    | '/settings'
     | '/users'
     | '/calibrations/$id'
     | '/calibrations/new'
     | '/equipment/$id'
+    | '/profiles/$id'
     | '/calibrations/'
     | '/equipment/'
+    | '/profiles/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -149,12 +201,17 @@ export interface FileRouteTypes {
     | '/audit'
     | '/categories'
     | '/dashboard'
+    | '/notifications'
+    | '/schedule'
+    | '/settings'
     | '/users'
     | '/calibrations/$id'
     | '/calibrations/new'
     | '/equipment/$id'
+    | '/profiles/$id'
     | '/calibrations'
     | '/equipment'
+    | '/profiles'
   id:
     | '__root__'
     | '/'
@@ -163,12 +220,17 @@ export interface FileRouteTypes {
     | '/_authenticated/audit'
     | '/_authenticated/categories'
     | '/_authenticated/dashboard'
+    | '/_authenticated/notifications'
+    | '/_authenticated/schedule'
+    | '/_authenticated/settings'
     | '/_authenticated/users'
     | '/_authenticated/calibrations/$id'
     | '/_authenticated/calibrations/new'
     | '/_authenticated/equipment/$id'
+    | '/_authenticated/profiles/$id'
     | '/_authenticated/calibrations/'
     | '/_authenticated/equipment/'
+    | '/_authenticated/profiles/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,6 +283,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/notifications': {
+      id: '/_authenticated/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/schedule': {
+      id: '/_authenticated/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof AuthenticatedScheduleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/users': {
       id: '/_authenticated/users'
       path: '/users'
@@ -263,6 +346,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEquipmentIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/profiles/': {
+      id: '/_authenticated/profiles/'
+      path: '/profiles'
+      fullPath: '/profiles/'
+      preLoaderRoute: typeof AuthenticatedProfilesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profiles/$id': {
+      id: '/_authenticated/profiles/$id'
+      path: '/profiles/$id'
+      fullPath: '/profiles/$id'
+      preLoaderRoute: typeof AuthenticatedProfilesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -270,24 +367,34 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
   AuthenticatedCategoriesRoute: typeof AuthenticatedCategoriesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedScheduleRoute: typeof AuthenticatedScheduleRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedCalibrationsIdRoute: typeof AuthenticatedCalibrationsIdRoute
   AuthenticatedCalibrationsNewRoute: typeof AuthenticatedCalibrationsNewRoute
   AuthenticatedEquipmentIdRoute: typeof AuthenticatedEquipmentIdRoute
+  AuthenticatedProfilesIdRoute: typeof AuthenticatedProfilesIdRoute
   AuthenticatedCalibrationsIndexRoute: typeof AuthenticatedCalibrationsIndexRoute
   AuthenticatedEquipmentIndexRoute: typeof AuthenticatedEquipmentIndexRoute
+  AuthenticatedProfilesIndexRoute: typeof AuthenticatedProfilesIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAuditRoute: AuthenticatedAuditRoute,
   AuthenticatedCategoriesRoute: AuthenticatedCategoriesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedScheduleRoute: AuthenticatedScheduleRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedCalibrationsIdRoute: AuthenticatedCalibrationsIdRoute,
   AuthenticatedCalibrationsNewRoute: AuthenticatedCalibrationsNewRoute,
   AuthenticatedEquipmentIdRoute: AuthenticatedEquipmentIdRoute,
+  AuthenticatedProfilesIdRoute: AuthenticatedProfilesIdRoute,
   AuthenticatedCalibrationsIndexRoute: AuthenticatedCalibrationsIndexRoute,
   AuthenticatedEquipmentIndexRoute: AuthenticatedEquipmentIndexRoute,
+  AuthenticatedProfilesIndexRoute: AuthenticatedProfilesIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

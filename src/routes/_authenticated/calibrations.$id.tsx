@@ -7,8 +7,9 @@ import { ArrowLeft, Calculator, CheckCircle2, GitBranch, Loader2, Plus, Sparkles
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/hooks/use-auth";
 import { categoriesQuery, equipmentListQuery } from "@/lib/equipment-queries";
-import { extractCertificateFn, saveCorrectionsFn, type MeasurementEdit } from "@/lib/calibration.functions";
+import { extractCertificateFn, reanalyzeFn, saveCorrectionsFn, type MeasurementEdit } from "@/lib/calibration.functions";
 import { formatThaiDate } from "@/lib/format";
+import type { EngineOutput } from "@/lib/calibration-engine";
 import { certFieldLabels, reviewActionLabel, workflowLabel } from "@/lib/workflow";
 import { ResultBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export const Route = createFileRoute("/_authenticated/calibrations/$id")({
 });
 
 type Extracted = { certificate?: Record<string, { value: string | null; status: string; source_text: string | null }>; measurements?: Array<Record<string, string | null>>; classification?: { suggested_type_code: string | null; confidence: string; reason: string | null }; document_notes?: string | null };
-type Calc = { engine_version: string; profile_status: string; overall_result: string; reason: string; points: { point_index: number; formula: string; calculated_error: number | null; note: string | null }[] };
+type Calc = EngineOutput;
 const numKeys = ["nominal_value", "reference_value", "measured_value", "indication_value", "error", "correction", "uncertainty", "coverage_factor"] as const;
 const EDITABLE = ["extraction_completed", "pending_review", "revision_required", "re_analysis", "extraction_failed"];
 
@@ -71,6 +72,7 @@ function Review() {
   const navigate = useNavigate();
   const saveFn = useServerFn(saveCorrectionsFn);
   const extractFn = useServerFn(extractCertificateFn);
+  const reanalyze = useServerFn(reanalyzeFn);
   const r = data.record;
   const ext = (r?.extracted_data ?? {}) as Extracted;
   const calc = r?.calculated_data as Calc | null;
@@ -133,6 +135,11 @@ function Review() {
     } catch (e) { toast.error((e as Error).message); }
     setBusy(false);
   }
+  async function rerun() {
+    setBusy(true);
+    try { await reanalyze({ data: { recordId: id } }); toast.success("คำนวณใหม่แล้ว"); refresh(); } catch (e) { toast.error((e as Error).message); }
+    setBusy(false);
+  }
   async function reExtract() {
     setBusy(true);
     try { const res = await extractFn({ data: { recordId: id } }); res.ok ? toast.success("AI อ่านเอกสารเสร็จแล้ว") : toast.error(res.message); }
@@ -189,6 +196,7 @@ function Review() {
           <div className="flex flex-wrap gap-2">
             {(r.workflow_status === "extraction_failed" || r.workflow_status === "uploaded") && <Button variant="outline" disabled={busy} onClick={reExtract}><Sparkles className="mr-1 h-4 w-4" />สั่ง AI อ่านอีกครั้ง</Button>}
             {canEdit && <Button variant="outline" disabled={busy} onClick={save}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Calculator className="mr-1 h-4 w-4" />}บันทึกการแก้ไขและคำนวณใหม่</Button>}
+            {canEdit && !dirty && r.workflow_status !== "extraction_failed" && <Button variant="outline" disabled={busy} onClick={rerun}><Calculator className="mr-1 h-4 w-4" />คำนวณใหม่ (Re-analysis)</Button>}
             {canEdit && r.workflow_status !== "extraction_failed" && <>
               <Button variant="outline" disabled={busy} onClick={() => setDlg("return")}><Undo2 className="mr-1 h-4 w-4" />ส่งกลับแก้ไข</Button>
               <Button variant="outline" disabled={busy} onClick={() => setDlg("reject")}><XCircle className="mr-1 h-4 w-4" />ปฏิเสธ</Button>
@@ -292,20 +300,23 @@ function Review() {
               <Card><CardContent className="grid gap-3 p-4 text-sm sm:grid-cols-2">
                 <div><div className="text-xs text-muted-foreground">Overall Result</div><ResultBadge result={r.result} /></div>
                 <div><div className="text-xs text-muted-foreground">Calculation Engine Version</div><div className="font-mono">{calc.engine_version}</div></div>
-                <div><div className="text-xs text-muted-foreground">Calibration Profile</div><div className={cn("font-mono", calc.profile_status === "not_configured" && "text-indeterminate")}>{calc.profile_status === "not_configured" ? "NOT CONFIGURED" : "ACTIVE"}</div></div>
-                <div><div className="text-xs text-muted-foreground">Acceptance Criteria / Decision Rule</div><div>{calc.profile_status === "not_configured" ? "ยังไม่ได้กำหนด" : r.decision_rule_snapshot ?? "—"}</div></div>
-                <div className="sm:col-span-2 rounded-md bg-muted p-3"><div className="text-xs text-muted-foreground">เหตุผลประกอบผลประเมิน</div>{calc.reason}</div>
+                <div><div className="text-xs text-muted-foreground">Calibration Profile</div><div className={cn("font-mono", calc.profile_status === "not_configured" && "text-indeterminate")}>{calc.profile_status === "not_configured" ? "NOT CONFIGURED" : `${calc.profile_name} · v${calc.profile_version}`}</div></div>
+                <div><div className="text-xs text-muted-foreground">Decision Rule</div><div>{r.decision_rule_snapshot ?? "ยังไม่ได้กำหนด"}</div></div>
+                <div className="sm:col-span-2 rounded-md bg-muted p-3"><div className="text-xs text-muted-foreground">เหตุผลประกอบผลประเมิน (จาก Decision Engine ไม่ใช่ AI)</div>{calc.reason}</div>
               </CardContent></Card>
               <Card className="overflow-x-auto"><Table>
-                <TableHeader><TableRow><TableHead>จุดวัด</TableHead><TableHead>สูตร</TableHead><TableHead>ค่าที่ระบบคำนวณ (Error)</TableHead><TableHead>Error ตาม Certificate</TableHead><TableHead>ผลจุดนี้</TableHead><TableHead>หมายเหตุ</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>จุดวัด</TableHead><TableHead>สูตร</TableHead><TableHead>Error ที่ระบบคำนวณ</TableHead><TableHead>Error ตาม Cert</TableHead><TableHead>Error ที่ใช้ประเมิน</TableHead><TableHead>U</TableHead><TableHead>Acceptance Criteria</TableHead><TableHead>ผลจุดนี้</TableHead><TableHead>หมายเหตุ</TableHead></TableRow></TableHeader>
                 <TableBody>{calc.points.map((p) => {
                   const m = data.measurements.find((x) => x.point_index === p.point_index);
                   return (<TableRow key={p.point_index}>
-                    <TableCell className="font-mono text-xs">{p.point_index + 1}{m?.parameter ? ` · ${m.parameter}` : ""}</TableCell>
+                    <TableCell className="font-mono text-xs">{p.point_index + 1}{m?.parameter ? ` · ${m.parameter}` : ""}{m?.nominal_value != null ? ` @ ${m.nominal_value}` : ""}</TableCell>
                     <TableCell className="font-mono text-xs">{p.formula}</TableCell>
-                    <TableCell className="font-mono">{p.calculated_error ?? "—"} {p.calculated_error != null ? m?.unit ?? "" : ""}</TableCell>
+                    <TableCell className="font-mono">{p.calculated_error ?? "—"}</TableCell>
                     <TableCell className="font-mono">{m?.error ?? "—"}</TableCell>
-                    <TableCell><ResultBadge result="not_evaluated" /></TableCell>
+                    <TableCell className="font-mono">{p.error_used ?? "—"}<div className="text-[10px] text-muted-foreground">{p.error_source === "calculated" ? "ระบบคำนวณ" : p.error_source === "certificate" ? "จาก Certificate" : ""}</div></TableCell>
+                    <TableCell className="font-mono">{p.uncertainty ?? "—"}</TableCell>
+                    <TableCell className="font-mono text-xs">{p.criterion ? `${p.criterion.lower} ถึง ${p.criterion.upper} ${p.criterion.unit ?? ""}` : "—"}{p.criterion?.source && <div className="font-sans text-[10px] text-muted-foreground">{p.criterion.source}</div>}</TableCell>
+                    <TableCell><ResultBadge result={p.point_result ?? "not_evaluated"} /></TableCell>
                     <TableCell className="text-xs">{p.note ?? "—"}</TableCell>
                   </TableRow>);
                 })}</TableBody>

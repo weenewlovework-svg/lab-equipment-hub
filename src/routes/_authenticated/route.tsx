@@ -1,11 +1,27 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, FlaskConical, Tags, Users, LogOut, Menu, ClipboardCheck, FileSearch, History } from "lucide-react";
+import { LayoutDashboard, FlaskConical, Tags, Users, LogOut, Menu, ClipboardCheck, FileSearch, History, SlidersHorizontal, CalendarClock, Bell, Settings } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { equipmentListQuery } from "@/lib/equipment-queries";
+import { alertRecordsQuery, buildAlerts, settingsQuery } from "@/lib/alerts";
+
+function AlertBell() {
+  const eq = useQuery(equipmentListQuery);
+  const recs = useQuery(alertRecordsQuery);
+  const st = useQuery(settingsQuery);
+  const n = eq.data && recs.data && st.data ? buildAlerts(eq.data, recs.data, st.data.warnDays).length : 0;
+  return (
+    <Link to="/notifications" className="relative rounded-md p-2 hover:bg-muted" aria-label="การแจ้งเตือน">
+      <Bell className="h-5 w-5" />
+      {n > 0 && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-fail px-1.5 text-[10px] font-bold text-primary-foreground">{n}</span>}
+    </Link>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -21,9 +37,13 @@ const nav = [
   { to: "/equipment", label: "ทะเบียนเครื่องมือ", en: "Equipment Registry", icon: FlaskConical },
   { to: "/calibrations", label: "การสอบเทียบ", en: "Calibration Management", icon: ClipboardCheck },
   { to: "/calibrations/new", label: "AI วิเคราะห์ Certificate", en: "AI Certificate Analysis", icon: FileSearch },
+  { to: "/profiles", label: "Calibration Profiles", en: "เกณฑ์และ Decision Rule", icon: SlidersHorizontal },
+  { to: "/schedule", label: "กำหนดการสอบเทียบ", en: "Calibration Schedule", icon: CalendarClock },
+  { to: "/notifications", label: "การแจ้งเตือน", en: "Notifications", icon: Bell },
   { to: "/audit", label: "Audit Trail", en: "ประวัติการดำเนินการ", icon: History },
   { to: "/categories", label: "หมวดหมู่และประเภท", en: "Categories", icon: Tags },
   { to: "/users", label: "ผู้ใช้งาน", en: "User Management", icon: Users },
+  { to: "/settings", label: "ตั้งค่าระบบ", en: "System Settings", icon: Settings },
 ] as const;
 
 function AppShell() {
@@ -60,7 +80,7 @@ function AppShell() {
             );
           })}
         </nav>
-        <div className="border-t border-sidebar-border p-3 text-[11px] opacity-60">Phase 1 · Registry & Calibration Review</div>
+        <div className="border-t border-sidebar-border p-3 text-[11px] opacity-60">Phase 2 · Profiles, Engine & Schedule</div>
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-foreground/30 md:hidden" onClick={() => setOpen(false)} />}
       <div className="flex min-w-0 flex-1 flex-col md:pl-64">
@@ -68,6 +88,7 @@ function AppShell() {
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(true)} aria-label="เมนู"><Menu className="h-5 w-5" /></Button>
           <div className="hidden text-sm text-muted-foreground md:block">ระบบบริหารเครื่องมือและการสอบเทียบ</div>
           <div className="flex items-center gap-3">
+            <AlertBell />
             <div className="text-right text-sm leading-tight">
               <div className="font-medium">{me?.fullName ?? me?.email}</div>
               <div className={cn("text-[11px] font-mono", me?.isAdmin ? "text-accent-foreground" : "text-muted-foreground")}>
