@@ -34,3 +34,6 @@ use the editor.
 - Roles live only in user_roles; first signup becomes admin, others viewer; users cannot change their own role. Why: prevent privilege escalation.
 - Audit rows are written by the audit_trigger on every org table; manual audit inserts only for extra context (reasons). Why: complete, tamper-resistant trail.
 - Signed-in pages live under src/routes/_authenticated/ (client-only gate + app shell). Why: session is in localStorage.
+- Calibration AI extraction and correction saves run in createServerFn (src/lib/calibration.functions.ts) with requireSupabaseAuth + has_role admin; confirm/revision are SECURITY DEFINER Postgres functions. Why: backend-enforced permissions and single-transaction confirmation.
+- The calculation engine (src/lib/calibration-engine.ts) is deterministic and is the only path that may set results; a DB trigger blocks result changes unless app.engine is set. Why: AI and admins never set PASS/FAIL directly.
+- Certificate files live in the private `certificates` bucket at {org_id}/{record_id}/file and are opened only via short-lived signed URLs. Why: no public file URLs.
