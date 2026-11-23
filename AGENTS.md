@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Every org-scoped table carries organization_id; RLS reads via current_org(), writes via is_org_admin(). Why: multi-org ready and role checks enforced in the database.
+- Roles live only in user_roles; first signup becomes admin, others viewer; users cannot change their own role. Why: prevent privilege escalation.
+- Audit rows are written by the audit_trigger on every org table; manual audit inserts only for extra context (reasons). Why: complete, tamper-resistant trail.
+- Signed-in pages live under src/routes/_authenticated/ (client-only gate + app shell). Why: session is in localStorage.
