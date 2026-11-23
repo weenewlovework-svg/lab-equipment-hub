@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, FlaskConical, Tags, Users, LogOut, Menu } from "lucide-react";
+import { LayoutDashboard, FlaskConical, Tags, Users, LogOut, Menu, ClipboardCheck, FileSearch, History } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/hooks/use-auth";
@@ -19,6 +19,9 @@ export const Route = createFileRoute("/_authenticated")({
 const nav = [
   { to: "/dashboard", label: "แดชบอร์ด", en: "Dashboard", icon: LayoutDashboard },
   { to: "/equipment", label: "ทะเบียนเครื่องมือ", en: "Equipment Registry", icon: FlaskConical },
+  { to: "/calibrations", label: "การสอบเทียบ", en: "Calibration Management", icon: ClipboardCheck },
+  { to: "/calibrations/new", label: "AI วิเคราะห์ Certificate", en: "AI Certificate Analysis", icon: FileSearch },
+  { to: "/audit", label: "Audit Trail", en: "ประวัติการดำเนินการ", icon: History },
   { to: "/categories", label: "หมวดหมู่และประเภท", en: "Categories", icon: Tags },
   { to: "/users", label: "ผู้ใช้งาน", en: "User Management", icon: Users },
 ] as const;
@@ -45,8 +48,8 @@ function AppShell() {
           <div className="mt-1 text-sm font-semibold leading-snug">{me?.organizationName ?? "—"}</div>
         </div>
         <nav className="flex-1 space-y-1 p-3">
-          {nav.filter((n) => n.to !== "/users" || me?.isAdmin).map(({ to, label, en, icon: I }) => {
-            const active = path === to || path.startsWith(to + "/");
+          {nav.filter((n) => (n.to !== "/users" && n.to !== "/calibrations/new") || me?.isAdmin).map(({ to, label, en, icon: I }) => {
+            const active = path === to || (path.startsWith(to + "/") && !(to === "/calibrations" && path === "/calibrations/new"));
             return (
               <Link key={to} to={to} onClick={() => setOpen(false)}
                 className={cn("flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
@@ -57,7 +60,7 @@ function AppShell() {
             );
           })}
         </nav>
-        <div className="border-t border-sidebar-border p-3 text-[11px] opacity-60">Phase 1A · Equipment & Registry</div>
+        <div className="border-t border-sidebar-border p-3 text-[11px] opacity-60">Phase 1 · Registry & Calibration Review</div>
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-foreground/30 md:hidden" onClick={() => setOpen(false)} />}
       <div className="flex min-w-0 flex-1 flex-col md:pl-64">

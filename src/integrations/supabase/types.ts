@@ -1327,6 +1327,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirm_calibration: {
+        Args: { _comment: string; _record_id: string }
+        Returns: undefined
+      }
+      create_calibration_revision: {
+        Args: { _reason: string; _record_id: string }
+        Returns: string
+      }
       current_org: { Args: never; Returns: string }
       has_role: {
         Args: {
