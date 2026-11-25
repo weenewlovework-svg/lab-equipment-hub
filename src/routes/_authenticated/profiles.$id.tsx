@@ -143,12 +143,12 @@ function ProfileDetail() {
                   <TableCell key={k} className="p-1"><Input className="h-8 text-xs" value={c[k] ?? ""} onChange={(e) => setC((p) => ({ ...p, [k]: e.target.value }))}
                     placeholder={{ parameter: "เช่น Volume", nominal_value: "เช่น 100", lower_limit: "เช่น -0.8", upper_limit: "เช่น 0.8", unit: "เช่น µL", reference_source: "แหล่งอ้างอิง *" }[k]} /></TableCell>
                 ))}
-                <TableCell><Button size="sm" aria-label="เพิ่มเกณฑ์" disabled={!reason.trim()} onClick={addCriterion}><Plus className="h-3 w-3" /></Button></TableCell>
+                <TableCell><Button size="sm" aria-label="เพิ่มเกณฑ์" onClick={addCriterion}><Plus className="h-3 w-3" /></Button></TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
-        {draft && <div className="space-y-1.5 p-3"><Label>เหตุผลเพิ่มเกณฑ์ *</Label><Textarea aria-label="เหตุผลเพิ่มเกณฑ์" value={reason} onChange={(e) => setReason(e.target.value)} /></div>}
+        {draft && <div className="space-y-1.5 p-3"><Label>เหตุผลเพิ่มเกณฑ์ (ไม่บังคับ)</Label><Textarea aria-label="เหตุผลเพิ่มเกณฑ์" value={reason} onChange={(e) => setReason(e.target.value)} /></div>}
       </Card>
       <Dialog open={activate} onOpenChange={setActivate}>
         <DialogContent>

@@ -5,3 +5,4 @@
 - [ ] 3: Maintenance, reports PDF/Excel/print, Excel import, multi-org
 
 - [x] Admin management: equipment, calibration, profiles/criteria, schedule; audit reasons and soft deletion
+- [x] Profile edit and criterion addition: optional user reasons, preserved audit context, verification

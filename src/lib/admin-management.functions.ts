@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireReason } from "@/lib/admin-management";
+import { managementAuditReason, profileChangeAuditReason } from "@/lib/admin-management";
 import type { Json } from "@/integrations/supabase/types";
 
 export const manageDataFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { entity: string; id: string; action: string; patch: Record<string, Json>; reason: string }) => ({ ...d, reason: requireReason(d.reason) }))
+  .inputValidator((d: { entity: string; id: string; action: string; patch: Record<string, Json>; reason: string }) => ({ ...d, reason: managementAuditReason(d.entity, d.action, d.reason) }))
   .handler(async ({ data, context }) => {
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (role.error || !role.data) throw new Error("เฉพาะ Admin เท่านั้น");
@@ -17,7 +17,7 @@ export const manageDataFn = createServerFn({ method: "POST" })
   });
 export const changeProfileFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { action: "add" | "version"; id: string; reason: string; version: string; values: Record<string, Json> }) => ({ ...d, reason: requireReason(d.reason) }))
+  .inputValidator((d: { action: "add" | "version"; id: string; reason: string; version: string; values: Record<string, Json> }) => ({ ...d, reason: profileChangeAuditReason(d.action, d.reason) }))
   .handler(async ({ data, context }) => {
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (role.error || !role.data) throw new Error("เฉพาะ Admin เท่านั้น");

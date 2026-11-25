@@ -7,6 +7,7 @@ import { Pencil, Trash2, GitBranch } from "lucide-react";
 import { useMe } from "@/hooks/use-auth";
 import { manageDataFn } from "@/lib/admin-management.functions";
 import { DECISION_RULES } from "@/lib/calibration-engine";
+import { isReasonOptional } from "@/lib/admin-management";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +29,7 @@ export function AdminActions({ entity, id, name, values = {}, fields = [], onEdi
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
+  const optionalReason = action !== null && isReasonOptional(entity, action);
   if (!me?.isAdmin) return null;
   function open(a: string) { setReason(""); setForm(Object.fromEntries(fields.map((f) => [f.key, String(values[f.key] ?? "")]))); setAction(a); }
   async function save() {
@@ -63,8 +65,8 @@ export function AdminActions({ entity, id, name, values = {}, fields = [], onEdi
         <DialogHeader><DialogTitle>{action === "archive" ? "ลบ/ยกเลิก" : action === "revision" ? "สร้าง Revision" : "แก้ไข"} · {name}</DialogTitle>
           <DialogDescription>{action === "archive" ? "เก็บข้อมูลและประวัติเดิมไว้ ไม่ลบถาวร" : action === "revision" ? "ฉบับยืนยันเดิมไม่เปลี่ยนแปลง ระบบสร้างฉบับใหม่ที่เชื่อมโยงกัน" : "บันทึกการเปลี่ยนแปลงพร้อมเหตุผลใน Audit Trail"}</DialogDescription></DialogHeader>
         {action === "update" && fields.map((f) => <div key={f.key} className="space-y-1.5"><Label>{f.label}{f.required ? " *" : ""}</Label>{f.options ? <Select value={form[f.key] ?? ""} onValueChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(f.options).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select> : <Input aria-label={f.label} type={f.type ?? "text"} value={form[f.key] ?? ""} onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))} />}</div>)}
-        <div className="space-y-1.5"><Label>เหตุผล *</Label><Textarea aria-label="เหตุผล" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
-        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setAction(null)}>ยกเลิก</Button><Button disabled={busy || !reason.trim()} onClick={save}>ยืนยัน</Button></DialogFooter>
+        <div className="space-y-1.5"><Label>{optionalReason ? "เหตุผล (ไม่บังคับ)" : "เหตุผล *"}</Label><Textarea aria-label="เหตุผล" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setAction(null)}>ยกเลิก</Button><Button disabled={busy || (!optionalReason && !reason.trim())} onClick={save}>ยืนยัน</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </>;
