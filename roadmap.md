@@ -6,3 +6,4 @@
 
 - [x] Admin management: equipment, calibration, profiles/criteria, schedule; audit reasons and soft deletion
 - [x] Profile edit and criterion addition: optional user reasons, preserved audit context, verification
+- [ ] OCR and uncertainty evaluation: extract U/unit/k/source per point, validate units, add Guard Band result states and review display without changing existing records
