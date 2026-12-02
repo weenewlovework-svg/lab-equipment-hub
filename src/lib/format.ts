@@ -35,5 +35,6 @@ export const resultLabel: Record<string, string> = {
   pass: "PASS",
   fail: "FAIL",
   indeterminate: "INDETERMINATE",
+  missing_uncertainty: "MISSING UNCERTAINTY",
   not_evaluated: "NOT EVALUATED",
 };

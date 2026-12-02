@@ -34,7 +34,8 @@ async function recompute(ctx: Ctx, recordId: string, _organizationId: string, eq
   const num = (v: unknown) => (v == null ? null : Number(v));
   const out = runEngine((meas ?? []).map((m: any) => ({
     point_index: m.point_index, parameter: m.parameter, nominal_value: num(m.nominal_value), reference_value: num(m.reference_value),
-    measured_value: num(m.measured_value), indication_value: num(m.indication_value), error: num(m.error), uncertainty: num(m.uncertainty), unit: m.unit,
+    measured_value: num(m.measured_value), indication_value: num(m.indication_value), error: num(m.error), error_unit: m.error_unit,
+    uncertainty: num(m.uncertainty), uncertainty_unit: m.uncertainty_unit, uncertainty_source: m.uncertainty_source, unit: m.unit,
   })), profile);
   const ruleText = out.decision_rule_code ? `${DECISION_RULES[out.decision_rule_code as DecisionRuleCode].label}: ${DECISION_RULES[out.decision_rule_code as DecisionRuleCode].description}` : null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -67,8 +68,6 @@ export const extractCertificateFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await assertAdmin(ctx);
-    const apiKey = process.env["LOVABLE_API_KEY"];
-    if (!apiKey) return { ok: false as const, message: "ยังไม่ได้เชื่อมต่อ AI (ไม่มี LOVABLE_API_KEY)" };
     const { data: rec } = await ctx.supabase.from("calibration_records").select("*").eq("id", data.recordId).maybeSingle();
     if (!rec || rec.deleted_at) throw new Error("ไม่พบรายการ");
     if (!["uploaded", "extraction_failed", "revision_required", "pending_review"].includes(rec.workflow_status))
@@ -85,7 +84,7 @@ export const extractCertificateFn = createServerFn({ method: "POST" })
     const { data: types } = await ctx.supabase.from("equipment_types").select("code, name_en").is("deleted_at", null);
     const { extractCertificate, AI_MODEL, PROMPT_VERSION } = await import("@/lib/ai/certificate-extract.server");
     const res = await extractCertificate({
-      apiKey, file: await dl.data.arrayBuffer(), mimeType: att.mime_type ?? "application/pdf", fileName: att.file_name,
+      file: await dl.data.arrayBuffer(), mimeType: att.mime_type ?? "application/pdf", fileName: att.file_name,
       types: (types ?? []).map((t: any) => ({ code: t.code, name: t.name_en })),
     });
     if (!res.ok) {
@@ -105,7 +104,8 @@ export const extractCertificateFn = createServerFn({ method: "POST" })
         organization_id: rec.organization_id, record_id: rec.id, point_index: i, parameter: m.parameter,
         nominal_value: parseNumber(m.nominal_value), reference_value: parseNumber(m.reference_value), measured_value: parseNumber(m.measured_value),
         indication_value: parseNumber(m.indication_value), error: parseNumber(m.error), correction: parseNumber(m.correction),
-        uncertainty: parseNumber(m.uncertainty), coverage_factor: parseNumber(m.coverage_factor), unit: m.unit, tolerance: m.tolerance,
+        error_unit: m.error_unit, uncertainty: parseNumber(m.uncertainty), uncertainty_unit: m.uncertainty_unit,
+        uncertainty_source: m.uncertainty_source, coverage_factor: parseNumber(m.coverage_factor), unit: m.unit, tolerance: m.tolerance,
         reported_result: m.reported_result, source: "extracted",
       }));
       if (rows.length) await ctx.supabase.from("calibration_measurements").insert(rows);
@@ -122,8 +122,9 @@ export const extractCertificateFn = createServerFn({ method: "POST" })
 
 export type MeasurementEdit = {
   id: string | null; point_index: number; parameter: string | null; nominal_value: number | null; reference_value: number | null;
-  measured_value: number | null; indication_value: number | null; error: number | null; correction: number | null;
-  uncertainty: number | null; coverage_factor: number | null; unit: string | null; tolerance: string | null; reported_result: string | null;
+  measured_value: number | null; indication_value: number | null; error: number | null; error_unit: string | null; correction: number | null;
+  uncertainty: number | null; uncertainty_unit: string | null; uncertainty_source: string | null; coverage_factor: number | null;
+  unit: string | null; tolerance: string | null; reported_result: string | null;
 };
 
 export const saveCorrectionsFn = createServerFn({ method: "POST" })

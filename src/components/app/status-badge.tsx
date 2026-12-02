@@ -5,6 +5,7 @@ const resultCls: Record<string, string> = {
   pass: "bg-pass/15 text-pass border-pass/30",
   fail: "bg-fail/15 text-fail border-fail/30",
   indeterminate: "bg-indeterminate/20 text-foreground border-indeterminate/40",
+  missing_uncertainty: "bg-indeterminate/20 text-foreground border-indeterminate/40",
   not_evaluated: "bg-not-evaluated/15 text-muted-foreground border-not-evaluated/30",
 };
 
